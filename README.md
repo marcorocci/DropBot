@@ -14,7 +14,7 @@
   <img alt="WASM LibAV" src="https://img.shields.io/badge/WASM-libav.js%20C--API-8b5cf6?style=flat-square" />
   <img alt="Node.js 20+" src="https://img.shields.io/badge/Companion-Node.js%2020%2B-339933?style=flat-square" />
   <img alt="Privacy" src="https://img.shields.io/badge/Privacy-100%25%20Local-0ea5e9?style=flat-square" />
-  <img alt="Tests" src="https://img.shields.io/badge/E2E%20Tests-18%2F18%20passing-10b981?style=flat-square" />
+  <img alt="Tests" src="https://img.shields.io/badge/E2E%20Tests-20%2F20%20passing-10b981?style=flat-square" />
   <a href="https://ko-fi.com/marco_rocci"><img alt="Support on Ko-fi" src="https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-ff5e5b?style=flat-square&logo=ko-fi&logoColor=white" /></a>
 </p>
 
@@ -122,7 +122,9 @@ To remove the Windows Registry entry:
 ├── .github/
 │   └── FUNDING.yml              # Native GitHub Sponsor button (Ko-fi)
 ├── extension/                   # Chromium Manifest V3 extension
-│   ├── manifest.json            # Permissions, CSP wasm-unsafe-eval, Side Panel
+│   ├── _locales/                # Manifest V3 localization (en default, it)
+│   ├── manifest.json            # Permissions, default_locale, CSP wasm-unsafe-eval, Side Panel
+│   ├── i18n.js                  # Auto browser language (en fallback / it) + live Settings switcher
 │   ├── background.js            # Service Worker, sniffer, DNR, dual-engine router
 │   ├── content.js               # Shadow DOM hover overlay & DRM detection
 │   ├── injected-main.js         # MAIN-world fetch/XHR stream sniffer
@@ -147,8 +149,10 @@ To remove the Windows Registry entry:
 │   └── setup.js                 # One-shot setup CLI (`npm run setup`)
 ├── scripts/
 │   ├── generate-icons.js        # Analytical SDF vector PNG icon generator
+│   ├── generate-screenshots.js  # Chrome Web Store 1280x800 24-bit PNG screenshot generator
 │   ├── build-store.js           # Chrome Web Store compliant ZIP builder
-│   └── test-e2e.js              # Automated 18-test end-to-end suite
+│   └── test-e2e.js              # Automated 20-test end-to-end suite
+├── screenshots/                 # Localized Chrome Web Store screenshots (en/ & it/, 1280x800, 24-bit PNG)
 ├── docs/
 │   └── CHROME_WEB_STORE.md      # Store listing copy, permission justifications & policy checklist
 ├── PRIVACY.md                   # Public 100% local privacy policy
@@ -161,9 +165,10 @@ To remove the Windows Registry entry:
 
 ```powershell
 npm run icons        # Regenerate 16/32/48/128 px PNG icons via scripts/generate-icons.js
+npm run screenshots  # Regenerate the localized EN + IT Chrome Web Store 1280x800 24-bit PNGs in screenshots/
 npm run setup        # Download yt-dlp.exe and register the Windows Native Messaging Host
 npm run build:store  # Build a clean Chrome Web Store ZIP in dist/ (standalone WASM, no YouTube)
-npm test             # Run the full 18-test End-to-End verification suite
+npm test             # Run the full 20-test End-to-End verification suite
 ```
 
 The `npm test` suite automatically verifies:

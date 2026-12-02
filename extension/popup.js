@@ -2,8 +2,11 @@
 
 let currentTabState = null;
 let companionHealth = null;
+let lastHealthResponse = null;
 let currentEngineMode = 'auto';
 let isStoreBuild = false;
+let currentUiLangPref = 'auto';
+let currentLang = globalThis.DropBotI18n ? globalThis.DropBotI18n.resolveUiLanguage('auto') : 'en';
 let jobsPollTimer = null;
 let toastTimer = null;
 let lastRenderedTabSignature = '';
@@ -18,6 +21,44 @@ const KOFI_FALLBACK_URL = 'https://ko-fi.com/marco_rocci';
 let activeTabName = 'page';
 let supportBannerEligible = false;
 let lastSeenCompletedInPopup = 0;
+
+function tr(key, vars) {
+  if (globalThis.DropBotI18n) {
+    return globalThis.DropBotI18n.t(currentLang, key, vars);
+  }
+  return key;
+}
+
+function applyStaticTranslations() {
+  document.documentElement.lang = currentLang;
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.getAttribute('data-i18n');
+    if (key) el.textContent = tr(key);
+  });
+  document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+    const key = el.getAttribute('data-i18n-html');
+    if (key) el.innerHTML = tr(key);
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+    const key = el.getAttribute('data-i18n-title');
+    if (key) el.title = tr(key);
+  });
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+    const key = el.getAttribute('data-i18n-aria');
+    if (key) el.setAttribute('aria-label', tr(key));
+  });
+
+  const autoOpt = document.getElementById('uiLangAutoOpt');
+  if (autoOpt && globalThis.DropBotI18n) {
+    const browserResolved = globalThis.DropBotI18n.resolveUiLanguage('auto');
+    autoOpt.textContent = tr(browserResolved === 'it' ? 'langAutoIt' : 'langAutoEn');
+  }
+
+  const sub = document.getElementById('brandSubtitle');
+  if (sub) {
+    sub.textContent = tr(isStoreBuild ? 'subtitleStore' : 'subtitleDual');
+  }
+}
 
 function isUserInteractingWithPageControls() {
   const active = document.activeElement;
@@ -34,6 +75,7 @@ function flushDeferredTabRender() {
 
 function computeTabStateSignature(state, mergedStreams) {
   return JSON.stringify({
+    lang: currentLang,
     tabId: state.tabId || 0,
     pageUrl: state.pageUrl || '',
     title: state.cleanTitle || state.pageTitle || '',
@@ -110,9 +152,12 @@ function renderSupportState(res) {
   if (titleEl) {
     const count = stats.completedCount || 0;
     if (stats.totalBytes >= 1048576) {
-      titleEl.textContent = `☕ Già ${count} download salvati (${formatBytesShort(stats.totalBytes)}) gratis!`;
+      titleEl.textContent = tr('supportBannerMilestoneBytes', {
+        count,
+        size: formatBytesShort(stats.totalBytes),
+      });
     } else {
-      titleEl.textContent = `☕ Già ${count} download completati gratis!`;
+      titleEl.textContent = tr('supportBannerMilestoneCount', { count });
     }
   }
 
@@ -122,8 +167,8 @@ function renderSupportState(res) {
     if (count > 0) {
       badgeEl.textContent =
         stats.totalBytes >= 1048576
-          ? `${count} salvati • ${formatBytesShort(stats.totalBytes)}`
-          : `${count} salvati ✓`;
+          ? tr('supportSavedBytesBadge', { count, size: formatBytesShort(stats.totalBytes) })
+          : tr('supportSavedCountBadge', { count });
       badgeEl.classList.remove('hidden');
     } else {
       badgeEl.classList.add('hidden');
@@ -147,7 +192,7 @@ async function handleSupportClick() {
   }
   supportBannerEligible = false;
   syncSupportBannerVisibility();
-  showToast('Grazie di cuore per il supporto! ☕');
+  showToast(tr('supportToastThanks'));
 }
 
 async function handleSupportDismiss() {
@@ -175,13 +220,14 @@ function switchTab(tabName) {
 function applyStoreBuildUI() {
   if (!isStoreBuild) return;
   const sub = document.getElementById('brandSubtitle');
-  if (sub) sub.textContent = '100% Browser WASM • Multi-risoluzione';
+  if (sub) sub.textContent = tr('subtitleStore');
   document.querySelectorAll('[data-companion-only="1"]').forEach((el) => {
     el.classList.add('hidden');
   });
 }
 
 function updateHealthUI(res) {
+  lastHealthResponse = res;
   if (res?.storeBuild) {
     isStoreBuild = true;
     currentEngineMode = 'wasm';
@@ -205,12 +251,12 @@ function updateHealthUI(res) {
   if (currentEngineMode === 'wasm' || res?.engineMode === 'wasm') {
     companionHealth = null;
     pill.classList.add('status-wasm');
-    statusText.textContent = 'Browser WASM';
+    statusText.textContent = tr('statusWasmBrowser');
     offlineBanner.classList.add('hidden');
     setupBanner.classList.add('hidden');
-    document.getElementById('diagNative').textContent = 'Disattivato (Modalità WASM)';
+    document.getElementById('diagNative').textContent = tr('diagNativeDisabledWasm');
     document.getElementById('diagYtDlp').textContent = '-';
-    document.getElementById('diagFfmpeg').textContent = 'WASM integrato';
+    document.getElementById('diagFfmpeg').textContent = tr('diagBuiltinWasm');
     document.getElementById('diagNode').textContent = '-';
     return;
   }
@@ -218,7 +264,7 @@ function updateHealthUI(res) {
   if (!res?.reachable || !res?.data?.ok) {
     companionHealth = null;
     setupBanner.classList.add('hidden');
-    const nativeDetail = res?.nativeError ? `Offline (${res.nativeError})` : 'Non registrato / Offline';
+    const nativeDetail = res?.nativeError ? `Offline (${res.nativeError})` : tr('diagNativeOffline');
     document.getElementById('diagNative').textContent = nativeDetail;
     document.getElementById('diagYtDlp').textContent = '-';
     document.getElementById('diagFfmpeg').textContent = '-';
@@ -226,21 +272,19 @@ function updateHealthUI(res) {
 
     if (currentEngineMode === 'companion') {
       pill.classList.add('status-offline');
-      statusText.textContent = 'Offline';
+      statusText.textContent = tr('statusOffline');
       offlineBanner.classList.add('banner-error');
       offlineBanner.classList.remove('hidden');
-      offlineTitle.textContent = 'Companion / Native Host non attivo';
-      offlineDesc.innerHTML =
-        'Esegui <code>npm run setup</code> per registrare il Native Host automatico oppure avvia <code>avvia-companion.bat</code>.';
+      offlineTitle.textContent = tr('offlineCompDownTitle');
+      offlineDesc.innerHTML = tr('offlineCompDownDescHtml');
     } else {
       // Auto mode: WASM engine is still completely ready!
       pill.classList.add('status-wasm');
-      statusText.textContent = 'Solo WASM';
+      statusText.textContent = tr('statusWasmOnly');
       offlineBanner.classList.add('banner-info');
       offlineBanner.classList.remove('hidden');
-      offlineTitle.textContent = 'Motore interno WASM attivo (Native Host non rilevato)';
-      offlineDesc.innerHTML =
-        'HLS (.m3u8), DASH (.mpd) e MP4 funzionano già in Brave. Per YouTube/social esegui una volta <code>npm run setup</code>.';
+      offlineTitle.textContent = tr('offlineWasmActiveTitle');
+      offlineDesc.innerHTML = tr('offlineWasmActiveDescHtml');
     }
     return;
   }
@@ -250,10 +294,10 @@ function updateHealthUI(res) {
 
   const bins = companionHealth.binaries || {};
   document.getElementById('diagNative').textContent = companionHealth.nativeMessaging
-    ? 'Registrato (Avvio automatico)'
-    : `Manuale (porta ${companionHealth.config?.port || 48721})`;
-  document.getElementById('diagYtDlp').textContent = bins.ytDlp ? `v${bins.ytDlpVersion || 'OK'}` : 'Non installato';
-  document.getElementById('diagFfmpeg').textContent = bins.ffmpeg ? 'OK' : 'Non trovato';
+    ? tr('diagNativeRegistered')
+    : tr('diagNativeManual', { port: companionHealth.config?.port || 48721 });
+  document.getElementById('diagYtDlp').textContent = bins.ytDlp ? `v${bins.ytDlpVersion || 'OK'}` : tr('diagNotInstalled');
+  document.getElementById('diagFfmpeg').textContent = bins.ffmpeg ? 'OK' : tr('diagNotFound');
   document.getElementById('diagNode').textContent = bins.node || '-';
 
   const dirInput = document.getElementById('downloadDirInput');
@@ -263,11 +307,11 @@ function updateHealthUI(res) {
 
   if (bins.ytDlp) {
     pill.classList.add('status-ok');
-    statusText.textContent = companionHealth.nativeMessaging ? 'Auto + WASM' : 'Pronto';
+    statusText.textContent = companionHealth.nativeMessaging ? tr('statusAutoWasm') : tr('statusReady');
     setupBanner.classList.add('hidden');
   } else {
     pill.classList.add('status-warn');
-    statusText.textContent = 'Manca yt-dlp';
+    statusText.textContent = tr('statusMissingYtDlp');
     setupBanner.classList.remove('hidden');
   }
 }
@@ -345,7 +389,9 @@ function renderVideoCard(video, extraHeaders = {}) {
   options.forEach((opt, idx) => {
     const o = document.createElement('option');
     o.value = String(idx);
-    o.textContent = opt.label || opt.shortLabel || 'MP4';
+    o.textContent = globalThis.DropBotI18n
+      ? globalThis.DropBotI18n.localizeOptionLabel(opt, currentLang)
+      : opt.label || opt.shortLabel || 'MP4';
     select.appendChild(o);
   });
 
@@ -366,11 +412,11 @@ function renderVideoCard(video, extraHeaders = {}) {
   const dlBtn = document.createElement('button');
   dlBtn.type = 'button';
   dlBtn.className = 'btn btn-primary btn-sm';
-  dlBtn.textContent = '⬇ Scarica';
+  dlBtn.textContent = tr('dlBtn');
   dlBtn.addEventListener('click', async () => {
     const chosen = options[Number(select.value)] || options[0] || { id: 'best', mode: 'video' };
     dlBtn.disabled = true;
-    dlBtn.textContent = 'Avvio...';
+    dlBtn.textContent = tr('startingBtn');
     const res = await sendBg({
       type: 'COMPANION_DOWNLOAD',
       tabId: currentTabState?.tabId,
@@ -383,14 +429,14 @@ function renderVideoCard(video, extraHeaders = {}) {
       headers: extraHeaders,
     });
     dlBtn.disabled = false;
-    dlBtn.textContent = '⬇ Scarica';
+    dlBtn.textContent = tr('dlBtn');
 
     if (res?.reachable && res?.data?.ok) {
-      showToast(res.engine === 'wasm' ? 'Download WASM avviato in Brave!' : 'Download avviato (salverà in Brave)!');
+      showToast(res.engine === 'wasm' ? tr('toastWasmStarted') : tr('toastDownloadStartedBrowser'));
       switchTab('downloads');
       refreshJobs();
     } else {
-      showToast(res?.data?.error || 'Impossibile avviare il download.', true);
+      showToast(res?.data?.error || tr('toastStartError'), true);
     }
   });
 
@@ -410,11 +456,11 @@ async function probeCurrentPage() {
   const btn = document.getElementById('probePageBtn');
 
   btn.disabled = true;
-  btn.textContent = 'Analisi...';
+  btn.textContent = tr('analyzingBtn');
   statusEl.textContent =
     currentEngineMode === 'wasm'
-      ? 'Analisi pagina in modalità WASM...'
-      : 'Risveglio Native Host e ricerca risoluzioni...';
+      ? tr('probeWasmStatus')
+      : tr('probeWakeStatus');
   statusEl.className = 'probe-status';
   container.innerHTML = '';
 
@@ -426,25 +472,23 @@ async function probeCurrentPage() {
   });
 
   btn.disabled = false;
-  btn.textContent = '🔍 Analizza';
+  btn.textContent = tr('analyzeBtn');
 
   if (!res?.reachable) {
-    statusEl.textContent = 'Companion locale non raggiungibile.';
+    statusEl.textContent = tr('companionUnreachable');
     statusEl.className = 'probe-status error';
     return;
   }
 
   if (res.data?.drmProtected) {
     document.getElementById('drmBanner').classList.remove('hidden');
-    statusEl.textContent = res.data.message || 'Contenuto protetto da DRM.';
+    statusEl.textContent = res.data.message || tr('drmProtectedFallback');
     statusEl.className = 'probe-status error';
     return;
   }
 
   if (!res.data?.ok || !Array.isArray(res.data.videos) || res.data.videos.length === 0) {
-    statusEl.textContent =
-      res.data?.message ||
-      'Nessun video estratto direttamente dall\'URL pagina. Avvia il video e controlla i flussi HLS/DASH/MP4 qui sotto.';
+    statusEl.textContent = res.data?.message || tr('noDirectPageVideo');
     statusEl.className = 'probe-status';
     return;
   }
@@ -482,12 +526,12 @@ function renderEmbedItem(embed) {
   const probeBtn = document.createElement('button');
   probeBtn.type = 'button';
   probeBtn.className = 'btn btn-secondary btn-xs';
-  probeBtn.textContent = '🔍 Scegli risoluzione';
+  probeBtn.textContent = tr('chooseResBtn');
 
   const dlBtn = document.createElement('button');
   dlBtn.type = 'button';
   dlBtn.className = 'btn btn-primary btn-xs';
-  dlBtn.textContent = '⬇ Scarica Max';
+  dlBtn.textContent = tr('dlMaxBtn');
 
   const probedBox = document.createElement('div');
   probedBox.className = 'stream-probed-box hidden';
@@ -502,7 +546,7 @@ function renderEmbedItem(embed) {
 
   probeBtn.addEventListener('click', async () => {
     probeBtn.disabled = true;
-    probeBtn.textContent = 'Analisi...';
+    probeBtn.textContent = tr('analyzingBtn');
     const res = await sendBg({
       type: 'COMPANION_PROBE',
       url: embed.url,
@@ -510,7 +554,7 @@ function renderEmbedItem(embed) {
       pageTitle: embed.title || currentTabState?.pageTitle || '',
     });
     probeBtn.disabled = false;
-    probeBtn.textContent = '🔍 Scegli risoluzione';
+    probeBtn.textContent = tr('chooseResBtn');
 
     probedBox.innerHTML = '';
     probedBox.classList.remove('hidden');
@@ -523,7 +567,7 @@ function renderEmbedItem(embed) {
       openProbedBoxes.delete(embed.url);
       const msg = document.createElement('div');
       msg.className = 'probe-status error';
-      msg.textContent = res?.data?.message || res?.data?.error || 'Impossibile analizzare il player embed.';
+      msg.textContent = res?.data?.message || res?.data?.error || tr('embedAnalyzeError');
       probedBox.appendChild(msg);
     }
   });
@@ -541,11 +585,11 @@ function renderEmbedItem(embed) {
     });
     dlBtn.disabled = false;
     if (res?.reachable && res?.data?.ok) {
-      showToast('Download avviato!');
+      showToast(tr('toastDownloadStarted'));
       switchTab('downloads');
       refreshJobs();
     } else {
-      showToast(res?.data?.error || 'Errore avvio download.', true);
+      showToast(res?.data?.error || tr('toastStartError'), true);
     }
   });
 
@@ -601,11 +645,11 @@ function renderStreamItem(stream) {
   const probeBtn = document.createElement('button');
   probeBtn.type = 'button';
   probeBtn.className = 'btn btn-secondary btn-xs';
-  probeBtn.textContent = '🔍 Scegli risoluzione';
+  probeBtn.textContent = tr('chooseResBtn');
 
   probeBtn.addEventListener('click', async () => {
     probeBtn.disabled = true;
-    probeBtn.textContent = 'Analisi...';
+    probeBtn.textContent = tr('analyzingBtn');
     const res = await sendBg({
       type: 'COMPANION_PROBE',
       url: stream.url,
@@ -614,7 +658,7 @@ function renderStreamItem(stream) {
       headers: stream.headers || {},
     });
     probeBtn.disabled = false;
-    probeBtn.textContent = '🔍 Scegli risoluzione';
+    probeBtn.textContent = tr('chooseResBtn');
 
     probedBox.innerHTML = '';
     probedBox.classList.remove('hidden');
@@ -627,7 +671,7 @@ function renderStreamItem(stream) {
       openProbedBoxes.delete(stream.url);
       const err = document.createElement('div');
       err.className = 'probe-status error';
-      err.textContent = res?.data?.message || res?.data?.error || 'Impossibile leggere risoluzioni da questo flusso.';
+      err.textContent = res?.data?.message || res?.data?.error || tr('streamAnalyzeError');
       probedBox.appendChild(err);
     }
   });
@@ -635,7 +679,7 @@ function renderStreamItem(stream) {
   const dlBtn = document.createElement('button');
   dlBtn.type = 'button';
   dlBtn.className = 'btn btn-primary btn-xs';
-  dlBtn.textContent = '⬇ Scarica Max + Audio';
+  dlBtn.textContent = tr('dlMaxAudioBtn');
 
   dlBtn.addEventListener('click', async () => {
     dlBtn.disabled = true;
@@ -651,11 +695,11 @@ function renderStreamItem(stream) {
     });
     dlBtn.disabled = false;
     if (res?.reachable && res?.data?.ok) {
-      showToast(res.engine === 'wasm' ? 'Download WASM avviato nel browser!' : 'Download avviato!');
+      showToast(res.engine === 'wasm' ? tr('toastWasmStarted') : tr('toastDownloadStarted'));
       switchTab('downloads');
       refreshJobs();
     } else {
-      showToast(res?.data?.error || 'Errore avvio download.', true);
+      showToast(res?.data?.error || tr('toastStartError'), true);
     }
   });
 
@@ -668,7 +712,7 @@ function renderStreamItem(stream) {
     wasmBtn.type = 'button';
     wasmBtn.className = 'btn btn-ghost btn-xs';
     wasmBtn.textContent = '⚡ WASM';
-    wasmBtn.title = 'Scarica e unisci 100% dentro Brave (WebAssembly, senza processi esterni)';
+    wasmBtn.title = tr('wasmBtnTitle');
     wasmBtn.addEventListener('click', async () => {
       wasmBtn.disabled = true;
       const res = await sendBg({
@@ -683,11 +727,11 @@ function renderStreamItem(stream) {
       });
       wasmBtn.disabled = false;
       if (res?.data?.ok) {
-        showToast('Download WASM avviato in Brave!');
+        showToast(tr('toastWasmStarted'));
         switchTab('downloads');
         refreshJobs();
       } else {
-        showToast(res?.data?.error || 'Errore download WASM.', true);
+        showToast(res?.data?.error || tr('toastWasmError'), true);
       }
     });
     actions.appendChild(wasmBtn);
@@ -695,7 +739,7 @@ function renderStreamItem(stream) {
     const browserBtn = document.createElement('button');
     browserBtn.type = 'button';
     browserBtn.className = 'btn btn-ghost btn-xs';
-    browserBtn.textContent = '⬇ Diretto Brave';
+    browserBtn.textContent = tr('browserDirectBtn');
     browserBtn.addEventListener('click', async () => {
       const res = await sendBg({
         type: 'COMPANION_DOWNLOAD',
@@ -705,9 +749,9 @@ function renderStreamItem(stream) {
         title: currentTabState?.cleanTitle || currentTabState?.pageTitle || 'video',
       });
       if (res?.data?.ok) {
-        showToast('Download avviato in Brave!');
+        showToast(tr('toastDownloadStarted'));
       } else {
-        showToast(res?.data?.error || 'Errore download browser.', true);
+        showToast(res?.data?.error || tr('toastBrowserError'), true);
       }
     });
     actions.appendChild(browserBtn);
@@ -736,7 +780,7 @@ function renderTabState(state) {
     document.getElementById('pageProbeStatus').classList.add('hidden');
   }
 
-  document.getElementById('pageTitle').textContent = state.cleanTitle || state.pageTitle || 'Scheda corrente';
+  document.getElementById('pageTitle').textContent = state.cleanTitle || state.pageTitle || tr('currentTab');
   document.getElementById('pageDomain').textContent = getDomain(pageUrl) || pageUrl;
 
   if (state.storeBuild && !isStoreBuild) {
@@ -834,11 +878,11 @@ function renderTabState(state) {
     for (const s of preParsedMasters.slice(0, 3)) {
       const videoObj = {
         id: s.url,
-        title: state.cleanTitle || state.pageTitle || 'Video rilevato',
+        title: state.cleanTitle || state.pageTitle || tr('detectedVideo'),
         thumbnail: state.pageThumbnail || null,
         duration: s.duration || 0,
         durationText: formatDurationText(s.duration),
-        uploader: s.verifiedMaster ? 'Multi-risoluzione pronta' : 'Stream pronto',
+        uploader: s.verifiedMaster ? tr('multiResReady') : tr('streamReady'),
         webpageUrl: pageUrl,
         sourceUrl: s.url,
         extractor: s.type === 'dash' ? 'DASH' : 'HLS',
@@ -863,10 +907,10 @@ function phaseTitleForJob(job) {
       /\.m4a$/i.test(job.title || '') ||
       /m4a/i.test(job.qualityLabel || '');
     return isM4a
-      ? `Finalizzazione Audio M4A (${engineTag})`
-      : `Conversione Audio MP3 (${engineTag})`;
+      ? tr('phaseFinalizingM4a', { engine: engineTag })
+      : tr('phaseConvertingMp3', { engine: engineTag });
   }
-  return `Unione Video + Audio (${engineTag})`;
+  return tr('phaseMergingMp4', { engine: engineTag });
 }
 
 function statusLabelForJob(job) {
@@ -876,7 +920,7 @@ function statusLabelForJob(job) {
       if (job.downloadedBytes > 0) parts.push(formatBytesShort(job.downloadedBytes));
       if (job.speed) parts.push(job.speed);
       if (job.eta) parts.push(`ETA ${job.eta}`);
-      return `Scaricamento • ${parts.join(' • ')}`;
+      return `${tr('phaseDownloading')} • ${parts.join(' • ')}`;
     }
     case 'merging': {
       const label = phaseTitleForJob(job);
@@ -903,12 +947,12 @@ function statusLabelForJob(job) {
     }
     case 'completed': {
       const sz = job.fileSize ? ` • ${formatBytesShort(job.fileSize)}` : '';
-      return `Completato ✓${sz}`;
+      return `${tr('statusCompleted')}${sz}`;
     }
     case 'canceled':
-      return 'Annullato';
+      return tr('statusCanceled');
     case 'failed':
-      return 'Errore';
+      return tr('statusFailed');
     default:
       return job.status;
   }
@@ -928,6 +972,7 @@ function buildJobCard(job) {
   card.className = 'job-card';
   card.dataset.jobId = job.id;
   card.dataset.jobStatus = job.status;
+  card.dataset.lang = currentLang;
 
   const header = document.createElement('div');
   header.className = 'job-header';
@@ -945,7 +990,9 @@ function buildJobCard(job) {
 
   const qual = document.createElement('span');
   qual.className = 'job-quality';
-  qual.textContent = job.qualityLabel || 'MP4';
+  qual.textContent = globalThis.DropBotI18n
+    ? globalThis.DropBotI18n.localizeOptionLabel({ shortLabel: job.qualityLabel || 'MP4' }, currentLang)
+    : job.qualityLabel || 'MP4';
 
   badges.appendChild(enginePill);
   badges.appendChild(qual);
@@ -974,7 +1021,7 @@ function buildJobCard(job) {
     logBtn.type = 'button';
     logBtn.className = 'btn btn-ghost btn-xs';
     logBtn.textContent = '📄 Log';
-    logBtn.title = 'Mostra o nascondi i log tecnici di questo download';
+    logBtn.title = tr('logBtnTitle');
     logBtn.addEventListener('click', () => {
       if (expandedLogJobIds.has(job.id)) expandedLogJobIds.delete(job.id);
       else expandedLogJobIds.add(job.id);
@@ -987,7 +1034,7 @@ function buildJobCard(job) {
     const cancelBtn = document.createElement('button');
     cancelBtn.type = 'button';
     cancelBtn.className = 'btn btn-ghost btn-xs';
-    cancelBtn.textContent = '✕ Annulla';
+    cancelBtn.textContent = tr('cancelBtn');
     cancelBtn.addEventListener('click', async () => {
       await sendBg({ type: 'COMPANION_CANCEL_JOB', jobId: job.id });
       refreshJobs();
@@ -997,10 +1044,10 @@ function buildJobCard(job) {
     const revealBtn = document.createElement('button');
     revealBtn.type = 'button';
     revealBtn.className = 'btn btn-secondary btn-xs';
-    revealBtn.textContent = '📂 Mostra file';
+    revealBtn.textContent = tr('showFileBtn');
     revealBtn.addEventListener('click', async () => {
       const r = await sendBg({ type: 'COMPANION_REVEAL_JOB', jobId: job.id });
-      if (!r?.data?.ok) showToast(r?.data?.error || 'File non trovato.', true);
+      if (!r?.data?.ok) showToast(r?.data?.error || tr('fileNotFound'), true);
     });
     actionWrap.appendChild(revealBtn);
   }
@@ -1064,6 +1111,7 @@ function renderJobs(jobs) {
         el &&
         el.dataset.jobId === job.id &&
         el.dataset.jobStatus === job.status &&
+        el.dataset.lang === currentLang &&
         Boolean(el.querySelector('.job-error')) === Boolean(job.error) &&
         Boolean(el.querySelector('.job-log-box')) === Boolean(Array.isArray(job.logs) && job.logs.length > 0)
       );
@@ -1123,7 +1171,7 @@ async function refreshDiagLogs(jobsSnapshot = null) {
       }
     }
   }
-  const text = lines.length > 0 ? lines.slice(-140).join('\n') : 'Nessun log registrato ancora.';
+  const text = lines.length > 0 ? lines.slice(-140).join('\n') : tr('logsEmpty');
   if (text !== lastMergedLogsText) {
     lastMergedLogsText = text;
     box.textContent = text;
@@ -1160,10 +1208,10 @@ async function refreshActiveTab({ autoProbe = false } = {}) {
 async function handleInstallOrUpdateYtDlp(btnEl, feedbackEl) {
   const originalText = btnEl.textContent;
   btnEl.disabled = true;
-  btnEl.textContent = 'Download in corso...';
+  btnEl.textContent = tr('downloadingBtn');
   if (feedbackEl) {
     feedbackEl.className = 'field-feedback';
-    feedbackEl.textContent = 'Download di yt-dlp.exe da GitHub (attendere ~10-20s)...';
+    feedbackEl.textContent = tr('ytdlpDownloadingMsg');
   }
   const res = await sendBg({ type: 'COMPANION_SETUP_YTDLP' });
   btnEl.disabled = false;
@@ -1172,15 +1220,15 @@ async function handleInstallOrUpdateYtDlp(btnEl, feedbackEl) {
   if (res?.reachable && res?.data?.ok) {
     updateHealthUI(res);
     const ver = res.data.installed?.version || res.data.binaries?.ytDlpVersion || '';
-    showToast(`yt-dlp pronto (v${ver})!`);
+    showToast(tr('ytdlpReadyToast', { ver }));
     if (feedbackEl) {
-      feedbackEl.textContent = `Installato correttamente: yt-dlp v${ver}`;
+      feedbackEl.textContent = tr('ytdlpInstalledMsg', { ver });
     }
     if (currentTabState?.isKnownPlatform) {
       probeCurrentPage();
     }
   } else {
-    const errMsg = res?.data?.error || 'Errore installazione yt-dlp.';
+    const errMsg = res?.data?.error || tr('ytdlpInstallErr');
     showToast(errMsg, true);
     if (feedbackEl) {
       feedbackEl.className = 'field-feedback error';
@@ -1190,12 +1238,14 @@ async function handleInstallOrUpdateYtDlp(btnEl, feedbackEl) {
 }
 
 async function init() {
+  applyStaticTranslations();
+
   if (isSidePanel) {
     document.body.classList.add('is-sidepanel');
     document.getElementById('openSidePanelBtn').classList.add('hidden');
   }
 
-  // Open persistent Brave Side Panel button
+  // Open persistent Side Panel button
   document.getElementById('openSidePanelBtn').addEventListener('click', async () => {
     try {
       const win = await chrome.windows.getCurrent();
@@ -1203,10 +1253,10 @@ async function init() {
         await chrome.sidePanel.open({ windowId: win.id });
         window.close();
       } else {
-        showToast('Pannello laterale non disponibile in questa versione del browser.', true);
+        showToast(tr('sidePanelUnavailable'), true);
       }
     } catch (err) {
-      showToast(err?.message || 'Impossibile aprire il pannello laterale.', true);
+      showToast(err?.message || tr('sidePanelOpenError'), true);
     }
   });
 
@@ -1257,9 +1307,9 @@ async function init() {
     const text = document.getElementById('diagLogsBox')?.textContent || '';
     try {
       await navigator.clipboard.writeText(text);
-      showToast('Log copiati negli appunti!');
+      showToast(tr('logsCopiedToast'));
     } catch {
-      showToast('Seleziona e copia il testo dal riquadro log.', true);
+      showToast(tr('logsCopyManualToast'), true);
     }
   });
 
@@ -1267,8 +1317,8 @@ async function init() {
     await sendBg({ type: 'CLEAR_DIAG_LOGS' });
     lastMergedLogsText = '';
     const box = document.getElementById('diagLogsBox');
-    if (box) box.textContent = 'Log puliti.';
-    showToast('Log diagnostici puliti.');
+    if (box) box.textContent = tr('logsCleared');
+    showToast(tr('logsClearedToast'));
   });
 
   document.getElementById('saveDirBtn').addEventListener('click', async () => {
@@ -1279,24 +1329,50 @@ async function init() {
     const res = await sendBg({ type: 'COMPANION_SAVE_CONFIG', downloadDir: val });
     if (res?.reachable && res?.data?.ok) {
       fb.className = 'field-feedback';
-      fb.textContent = `Cartella salvata: ${res.data.config.downloadDir}`;
+      fb.textContent = tr('saveDirSaved', { dir: res.data.config.downloadDir });
       input.value = res.data.config.downloadDir;
     } else {
       fb.className = 'field-feedback error';
-      fb.textContent = res?.data?.error || 'Impossibile salvare la cartella.';
+      fb.textContent = res?.data?.error || tr('saveDirError');
     }
   });
 
-  // Sync settings (engineMode + overlayToggle)
-  const stored = await chrome.storage.local.get({ showOverlayButton: true, engineMode: 'auto' });
+  // Sync settings (uiLang + engineMode + overlayToggle)
+  const stored = await chrome.storage.local.get({ showOverlayButton: true, engineMode: 'auto', uiLang: 'auto' });
   currentEngineMode = stored.engineMode || 'auto';
+  currentUiLangPref = stored.uiLang || 'auto';
+  currentLang = globalThis.DropBotI18n
+    ? globalThis.DropBotI18n.resolveUiLanguage(currentUiLangPref)
+    : 'en';
+  applyStaticTranslations();
+
+  const langSelect = document.getElementById('uiLangSelect');
+  if (langSelect) {
+    langSelect.value = currentUiLangPref;
+    langSelect.addEventListener('change', async () => {
+      currentUiLangPref = langSelect.value || 'auto';
+      currentLang = globalThis.DropBotI18n
+        ? globalThis.DropBotI18n.resolveUiLanguage(currentUiLangPref)
+        : 'en';
+      await chrome.storage.local.set({ uiLang: currentUiLangPref });
+      applyStaticTranslations();
+      lastRenderedTabSignature = '';
+      lastMergedLogsText = '';
+      if (lastHealthResponse) updateHealthUI(lastHealthResponse);
+      if (currentTabState) renderTabState(currentTabState);
+      refreshJobs();
+      refreshSupportUI();
+      refreshDiagLogs();
+      showToast(tr('langSetToast', { name: langSelect.options[langSelect.selectedIndex].text }));
+    });
+  }
 
   const engineSelect = document.getElementById('engineModeSelect');
   engineSelect.value = currentEngineMode;
   engineSelect.addEventListener('change', async () => {
     currentEngineMode = engineSelect.value;
     await chrome.storage.local.set({ engineMode: currentEngineMode });
-    showToast(`Motore impostato: ${engineSelect.options[engineSelect.selectedIndex].text.split(' (')[0]}`);
+    showToast(tr('engineSetToast', { name: engineSelect.options[engineSelect.selectedIndex].text.split(' (')[0] }));
     await checkHealth();
   });
 
@@ -1304,7 +1380,7 @@ async function init() {
   overlayToggle.checked = stored.showOverlayButton !== false;
   overlayToggle.addEventListener('change', () => {
     chrome.storage.local.set({ showOverlayButton: overlayToggle.checked });
-    showToast(overlayToggle.checked ? 'Pulsante rapido attivato' : 'Pulsante rapido disattivato');
+    showToast(tr(overlayToggle.checked ? 'overlayEnabledToast' : 'overlayDisabledToast'));
   });
 
   // Load health (auto-waking Native Host if registered!) & active tab state

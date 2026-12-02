@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -12,18 +12,18 @@
       <img src="icons/icon32.png" alt="Logo" class="brand-icon" />
       <div class="brand-text">
         <h1>DropBot</h1>
-        <span id="brandSubtitle" class="subtitle">Native Auto + WASM • Multi-risoluzione</span>
+        <span id="brandSubtitle" class="subtitle" data-i18n="subtitleDual">Native Auto + WASM • Multi-resolution</span>
       </div>
     </div>
     <div class="header-right">
-      <div id="statusPill" class="status-pill status-loading" title="Stato del motore di download">
+      <div id="statusPill" class="status-pill status-loading" title="Download engine status" data-i18n-title="statusPillTitle">
         <span class="dot"></span>
-        <span id="statusText">Verifica...</span>
+        <span id="statusText" data-i18n="statusChecking">Checking...</span>
       </div>
-      <button id="headerSupportBtn" class="icon-btn support-icon-btn" type="button" title="Progetto 100% gratuito • Offrimi un caffè su Ko-fi ☕" aria-label="Supporta su Ko-fi">
+      <button id="headerSupportBtn" class="icon-btn support-icon-btn" type="button" title="100% free project • Buy me a coffee on Ko-fi ☕" aria-label="Support on Ko-fi" data-i18n-title="headerSupportTitle" data-i18n-aria="headerSupportAria">
         ☕
       </button>
-      <button id="openSidePanelBtn" class="icon-btn" type="button" title="Apri fisso nel pannello laterale di Brave">
+      <button id="openSidePanelBtn" class="icon-btn" type="button" title="Pin to browser Side Panel" data-i18n-title="pinSidePanelTitle">
         📌
       </button>
     </div>
@@ -31,73 +31,73 @@
 
   <div id="offlineBanner" class="banner banner-info hidden">
     <div class="banner-body">
-      <strong id="offlineBannerTitle">Modalità 100% Browser (WASM) attiva</strong>
-      <p id="offlineBannerDesc">HLS (.m3u8), DASH (.mpd) e MP4 funzionano direttamente in Brave. Per YouTube/social esegui una volta <code>npm run setup</code>.</p>
+      <strong id="offlineBannerTitle" data-i18n="offlineWasmActiveTitle">Built-in WASM engine active</strong>
+      <p id="offlineBannerDesc" data-i18n-html="offlineWasmActiveDescHtml">HLS (.m3u8), DASH (.mpd), and MP4 already work inside your browser. For full Native Companion support, run <code>npm run setup</code> once.</p>
     </div>
-    <button id="retryHealthBtn" class="btn btn-sm btn-secondary" type="button">Riprova</button>
+    <button id="retryHealthBtn" class="btn btn-sm btn-secondary" type="button" data-i18n="retryBtn">Retry</button>
   </div>
 
   <div id="setupBanner" class="banner banner-warn hidden">
     <div class="banner-body">
-      <strong>yt-dlp non ancora installato</strong>
-      <p>Scarica automaticamente <code>yt-dlp.exe</code> ufficiale per supportare 1.800+ siti e tutte le risoluzioni.</p>
+      <strong data-i18n="ytdlpMissingTitle">yt-dlp not installed yet</strong>
+      <p data-i18n-html="ytdlpMissingDescHtml">Automatically download official <code>yt-dlp.exe</code> to support 1,800+ sites and all resolutions.</p>
     </div>
-    <button id="installYtDlpBtn" class="btn btn-sm btn-primary" type="button">Installa ora</button>
+    <button id="installYtDlpBtn" class="btn btn-sm btn-primary" type="button" data-i18n="installNowBtn">Install now</button>
   </div>
 
   <div id="drmBanner" class="banner banner-warn hidden">
     <div class="banner-body">
-      <strong>Contenuto protetto da DRM rilevato</strong>
-      <p>Questo player utilizza crittografia DRM (es. Widevine). I video protetti da DRM non possono essere scaricati.</p>
+      <strong data-i18n="drmTitle">DRM-protected content detected</strong>
+      <p data-i18n="drmDesc">This player uses DRM encryption (e.g. Widevine). DRM-protected videos cannot be downloaded.</p>
     </div>
   </div>
 
   <div id="restrictedBanner" class="banner banner-info hidden">
     <div class="banner-body">
-      <strong>Sito non supportato in questa versione</strong>
-      <p>Per rispetto delle policy del Chrome Web Store, il download da questa piattaforma è disabilitato.</p>
+      <strong data-i18n="restrictedTitle">Website not supported in this version</strong>
+      <p data-i18n="restrictedDesc">In compliance with Chrome Web Store policies, downloading from this platform is disabled.</p>
     </div>
   </div>
 
   <nav class="tabs" role="tablist">
     <button class="tab-btn active" data-tab="page" role="tab" type="button">
-      Pagina <span id="pageBadge" class="tab-badge hidden">0</span>
+      <span data-i18n="tabPage">Page</span> <span id="pageBadge" class="tab-badge hidden">0</span>
     </button>
     <button class="tab-btn" data-tab="downloads" role="tab" type="button">
-      Download <span id="downloadsBadge" class="tab-badge hidden">0</span>
+      <span data-i18n="tabDownloads">Downloads</span> <span id="downloadsBadge" class="tab-badge hidden">0</span>
     </button>
     <button class="tab-btn" data-tab="settings" role="tab" type="button">
-      Impostazioni
+      <span data-i18n="tabSettings">Settings</span>
     </button>
   </nav>
 
   <main class="content">
-    <div id="supportBanner" class="support-banner hidden" role="region" aria-label="Supporta il progetto">
+    <div id="supportBanner" class="support-banner hidden" role="region" aria-label="Support the project" data-i18n-aria="headerSupportAria">
       <div class="support-banner-top">
         <div class="support-banner-copy">
-          <div id="supportBannerTitle" class="support-banner-title">☕ Già 3 download completati gratis!</div>
-          <p class="support-banner-desc">
-            100% gratuito, locale, zero pubblicità e zero abbonamenti. Se questo progetto indipendente ti fa risparmiare tempo, puoi offrirmi un caffè!
+          <div id="supportBannerTitle" class="support-banner-title">☕ Already completed 3 free downloads!</div>
+          <p class="support-banner-desc" data-i18n="supportBannerDesc">
+            100% free, local, zero ads, and zero subscriptions. If this independent project saves you time, you can buy me a coffee!
           </p>
         </div>
-        <button id="supportDismissBtn" class="support-dismiss-btn" type="button" title="Nascondi promemoria" aria-label="Chiudi promemoria">✕</button>
+        <button id="supportDismissBtn" class="support-dismiss-btn" type="button" title="Hide reminder" aria-label="Hide reminder" data-i18n-title="supportDismissTitle" data-i18n-aria="supportDismissTitle">✕</button>
       </div>
       <div class="support-banner-actions">
-        <button id="supportBannerBtn" class="btn btn-xs btn-kofi" type="button">☕ Offrimi un caffè su Ko-fi</button>
-        <button id="supportLaterBtn" class="btn btn-xs btn-ghost" type="button">Più tardi</button>
+        <button id="supportBannerBtn" class="btn btn-xs btn-kofi" type="button" data-i18n="supportCtaBtn">☕ Buy me a coffee on Ko-fi</button>
+        <button id="supportLaterBtn" class="btn btn-xs btn-ghost" type="button" data-i18n="supportLaterBtn">Later</button>
       </div>
     </div>
 
-    <!-- TAB 1: PAGINA -->
+    <!-- TAB 1: PAGE -->
     <section id="tab-page" class="tab-panel active">
       <div class="card page-card">
         <div class="card-header">
           <div class="page-meta">
-            <div id="pageTitle" class="page-title">Caricamento scheda...</div>
+            <div id="pageTitle" class="page-title" data-i18n="loadingTab">Loading tab...</div>
             <div id="pageDomain" class="page-domain"></div>
           </div>
-          <button id="probePageBtn" class="btn btn-primary btn-sm" type="button">
-            🔍 Analizza
+          <button id="probePageBtn" class="btn btn-primary btn-sm" type="button" data-i18n="analyzeBtn">
+            🔍 Analyze
           </button>
         </div>
         <div id="pageProbeStatus" class="probe-status hidden"></div>
@@ -105,54 +105,66 @@
       </div>
 
       <div id="embedsSection" class="section hidden">
-        <div class="section-title">Player incorporati (iframe)</div>
+        <div class="section-title" data-i18n="embedsTitle">Embedded players (iframe)</div>
         <div id="embedsList" class="streams-list"></div>
       </div>
 
       <div id="streamsSection" class="section">
         <div class="section-header">
-          <span class="section-title">Flussi video rilevati (HLS / DASH / MP4)</span>
+          <span class="section-title" data-i18n="streamsTitle">Detected video streams (HLS / DASH / MP4)</span>
           <span id="streamsCount" class="muted-count">0</span>
         </div>
-        <div id="streamsEmpty" class="empty-box">
-          Nessuno stream diretto intercettato ancora.<br />
-          <span>Avvia la riproduzione del video nella pagina oppure clicca <strong>Analizza</strong> qui sopra.</span>
+        <div id="streamsEmpty" class="empty-box" data-i18n-html="streamsEmptyHtml">
+          No direct stream detected yet.<br />
+          <span>Start playing the video on the page or click <strong>Analyze</strong> above.</span>
         </div>
         <div id="streamsList" class="streams-list"></div>
       </div>
     </section>
 
-    <!-- TAB 2: DOWNLOAD -->
+    <!-- TAB 2: DOWNLOADS -->
     <section id="tab-downloads" class="tab-panel">
       <div class="toolbar">
-        <button id="openFolderBtn" class="btn btn-secondary btn-sm" type="button">📂 Apri cartella</button>
-        <button id="clearJobsBtn" class="btn btn-ghost btn-sm" type="button">🗑 Pulisci completati</button>
+        <button id="openFolderBtn" class="btn btn-secondary btn-sm" type="button" data-i18n="openFolderBtn">📂 Open folder</button>
+        <button id="clearJobsBtn" class="btn btn-ghost btn-sm" type="button" data-i18n="clearCompletedBtn">🗑 Clear completed</button>
       </div>
-      <div id="jobsEmpty" class="empty-box">
-        Nessun download in corso o recente.
+      <div id="jobsEmpty" class="empty-box" data-i18n="jobsEmpty">
+        No active or recent downloads.
       </div>
       <div id="jobsList" class="jobs-list"></div>
     </section>
 
-    <!-- TAB 3: IMPOSTAZIONI -->
+    <!-- TAB 3: SETTINGS -->
     <section id="tab-settings" class="tab-panel">
-      <div class="card settings-card" data-companion-only="1">
-        <label class="field-label" for="engineModeSelect">Motore di scaricamento</label>
-        <select id="engineModeSelect" class="format-select" style="width:100%;">
-          <option value="auto">Automatico (Native Host yt-dlp + WASM interno)</option>
-          <option value="wasm">100% Interno al Browser (Solo WASM • Zero processi esterni)</option>
-          <option value="companion">Solo Companion Native (yt-dlp + FFmpeg)</option>
+      <div class="card settings-card">
+        <label class="field-label" for="uiLangSelect" data-i18n="langLabel">Language</label>
+        <select id="uiLangSelect" class="format-select" style="width:100%;">
+          <option value="auto" id="uiLangAutoOpt">Automatic (Browser — English)</option>
+          <option value="en">English</option>
+          <option value="it">Italiano</option>
         </select>
-        <div class="toggle-desc" style="margin-top:6px;">
-          In modalità <strong>Automatico</strong>, Brave avvia il Native Host da solo solo quando serve e usa il motore WASM integrato come fallback immediato.
+        <div class="toggle-desc" style="margin-top:6px;" data-i18n="langDesc">
+          Follows your browser language automatically and falls back to English.
         </div>
       </div>
 
       <div class="card settings-card" data-companion-only="1">
-        <label class="field-label" for="downloadDirInput">Cartella salvataggio (Companion yt-dlp)</label>
+        <label class="field-label" for="engineModeSelect" data-i18n="engineLabel">Download engine</label>
+        <select id="engineModeSelect" class="format-select" style="width:100%;">
+          <option value="auto" data-i18n="engineOptAuto">Automatic (Native Host yt-dlp + Built-in WASM)</option>
+          <option value="wasm" data-i18n="engineOptWasm">100% Browser-Only (WASM • Zero external processes)</option>
+          <option value="companion" data-i18n="engineOptCompanion">Native Companion Only (yt-dlp + FFmpeg)</option>
+        </select>
+        <div class="toggle-desc" style="margin-top:6px;" data-i18n-html="engineDescHtml">
+          In <strong>Automatic</strong> mode, the browser wakes the Native Host only when needed and uses the built-in WASM engine as immediate fallback.
+        </div>
+      </div>
+
+      <div class="card settings-card" data-companion-only="1">
+        <label class="field-label" for="downloadDirInput" data-i18n="saveDirLabel">Download folder (yt-dlp Companion)</label>
         <div class="input-row">
           <input id="downloadDirInput" type="text" class="text-input" placeholder="C:\Users\...\Downloads\VideoOffline" />
-          <button id="saveDirBtn" class="btn btn-primary btn-sm" type="button">Salva</button>
+          <button id="saveDirBtn" class="btn btn-primary btn-sm" type="button" data-i18n="saveBtn">Save</button>
         </div>
         <div id="dirSaveFeedback" class="field-feedback"></div>
       </div>
@@ -161,57 +173,58 @@
         <label class="toggle-row">
           <input id="overlayToggle" type="checkbox" checked />
           <div>
-            <div class="toggle-title">Pulsante rapido sopra i video</div>
-            <div class="toggle-desc">Mostra il pulsante "⬇ Scarica" passando il mouse sopra i player HTML5 nelle pagine web.</div>
+            <div class="toggle-title" data-i18n="overlayTitle">Quick button over videos</div>
+            <div class="toggle-desc" data-i18n="overlayDesc">Show the "⬇ Download" button when hovering over HTML5 video players on web pages.</div>
           </div>
         </label>
       </div>
 
       <div id="settingsSupportCard" class="card settings-card support-settings-card">
         <div class="support-settings-head">
-          <span class="support-settings-title">☕ Progetto indipendente • 100% Gratuito</span>
-          <span id="settingsSupportBadge" class="support-stat-pill hidden">0 salvati</span>
+          <span class="support-settings-title" data-i18n="supportSettingsTitle">☕ Independent Project • 100% Free</span>
+          <span id="settingsSupportBadge" class="support-stat-pill hidden">0 saved</span>
         </div>
-        <p class="toggle-desc support-settings-desc">
-          Sviluppato senza pubblicità, senza tracciamento e senza abbonamenti. Se DropBot ti è utile, puoi supportarmi su Ko-fi.
+        <p class="toggle-desc support-settings-desc" data-i18n="supportSettingsDesc">
+          Built with zero ads, zero tracking, and zero subscriptions. If DropBot saves you time, you can support me on Ko-fi.
         </p>
-        <button id="settingsSupportBtn" class="btn btn-sm btn-kofi" type="button">
-          ☕ Offrimi un caffè su Ko-fi
+        <button id="settingsSupportBtn" class="btn btn-sm btn-kofi" type="button" data-i18n="supportCtaBtn">
+          ☕ Buy me a coffee on Ko-fi
         </button>
       </div>
 
       <div class="card settings-card">
-        <div class="section-title" style="margin-bottom:8px;">Diagnostica Motore</div>
+        <div class="section-title" style="margin-bottom:8px;" data-i18n="diagTitle">Engine Diagnostics</div>
         <div id="diagList" class="diag-list">
-          <div class="diag-row"><span>ID Estensione</span><strong id="diagExtId">-</strong></div>
-          <div class="diag-row"><span>Motore WASM interno</span><strong style="color:#a78bfa;">Pronto (LibAV C-API + OPFS)</strong></div>
-          <div class="diag-row" data-companion-only="1"><span>Native Messaging Host</span><strong id="diagNative">-</strong></div>
+          <div class="diag-row"><span data-i18n="diagExtId">Extension ID</span><strong id="diagExtId">-</strong></div>
+          <div class="diag-row"><span data-i18n="diagWasmEngine">Built-in WASM Engine</span><strong style="color:#a78bfa;" data-i18n="diagWasmReady">Ready (LibAV C-API + OPFS)</strong></div>
+          <div class="diag-row" data-companion-only="1"><span data-i18n="diagNativeHost">Native Messaging Host</span><strong id="diagNative">-</strong></div>
           <div class="diag-row" data-companion-only="1"><span>yt-dlp</span><strong id="diagYtDlp">-</strong></div>
-          <div class="diag-row" data-companion-only="1"><span>FFmpeg nativo</span><strong id="diagFfmpeg">-</strong></div>
+          <div class="diag-row" data-companion-only="1"><span data-i18n="diagNativeFfmpeg">Native FFmpeg</span><strong id="diagFfmpeg">-</strong></div>
           <div class="diag-row" data-companion-only="1"><span>Node.js</span><strong id="diagNode">-</strong></div>
         </div>
         <div class="settings-actions">
-          <button id="updateYtDlpBtn" class="btn btn-secondary btn-sm" type="button" data-companion-only="1">🔄 Aggiorna / Installa yt-dlp</button>
-          <button id="settingsOpenFolderBtn" class="btn btn-ghost btn-sm" type="button">📂 Apri cartella Download</button>
+          <button id="updateYtDlpBtn" class="btn btn-secondary btn-sm" type="button" data-companion-only="1" data-i18n="updateYtDlpBtn">🔄 Install / Update yt-dlp</button>
+          <button id="settingsOpenFolderBtn" class="btn btn-ghost btn-sm" type="button" data-i18n="openDownloadsFolderBtn">📂 Open Downloads folder</button>
         </div>
         <div id="ytDlpFeedback" class="field-feedback"></div>
       </div>
 
       <div class="card settings-card">
         <div class="section-header" style="margin-bottom:6px;">
-          <span class="section-title">Log Diagnostici (ultimi download)</span>
+          <span class="section-title" data-i18n="logsTitle">Diagnostic Logs (recent downloads)</span>
           <div style="display:flex;gap:4px;">
-            <button id="copyLogsBtn" class="btn btn-secondary btn-xs" type="button">📋 Copia</button>
+            <button id="copyLogsBtn" class="btn btn-secondary btn-xs" type="button" data-i18n="copyBtn">📋 Copy</button>
             <button id="clearLogsBtn" class="btn btn-ghost btn-xs" type="button">🗑</button>
           </div>
         </div>
-        <pre id="diagLogsBox" class="diag-logs-box">Nessun log registrato ancora.</pre>
+        <pre id="diagLogsBox" class="diag-logs-box" data-i18n="logsEmpty">No logs recorded yet.</pre>
       </div>
     </section>
   </main>
 
   <div id="toast" class="toast hidden"></div>
 
+  <script src="i18n.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

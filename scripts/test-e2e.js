@@ -218,8 +218,10 @@ function checkStaticAssetsAndSyntax() {
     'companion/nativeSetup.js',
     'companion/native-host.js',
     'extension/injected-main.js',
+    'extension/i18n.js',
     'extension/content.js',
     'extension/popup.js',
+    'extension/lib/i18n.mjs',
     'extension/lib/smartNaming.mjs',
     'extension/lib/supportLogic.mjs',
     'extension/lib/hlsParser.mjs',
@@ -227,6 +229,8 @@ function checkStaticAssetsAndSyntax() {
     'extension/lib/segmentProcessor.mjs',
     'extension/lib/wasmMuxer.mjs',
     'scripts/generate-icons.js',
+    'scripts/generate-screenshots.js',
+    'scripts/build-store.js',
   ];
 
   for (const rel of filesToCheck) {
@@ -1110,7 +1114,15 @@ console.log(JSON.stringify(res));
     const offscreenSrc = fs.readFileSync(path.join(ROOT, 'extension', 'offscreen', 'offscreen.js'), 'utf8');
     assert.ok(offscreenSrc.includes('function spawnWorkerForJob') && offscreenSrc.includes('entry.worker.terminate()'), 'offscreen.js deve usare worker dedicati per job');
     const popupSrc = fs.readFileSync(path.join(ROOT, 'extension', 'popup.js'), 'utf8');
-    assert.ok(popupSrc.includes('Conversione Audio MP3') && popupSrc.includes('Finalizzazione Audio M4A'), 'popup.js deve mostrare etichette audio distinte');
+    const i18nSrc = fs.readFileSync(path.join(ROOT, 'extension', 'i18n.js'), 'utf8');
+    assert.ok(
+      i18nSrc.includes('Conversione Audio MP3') &&
+        i18nSrc.includes('Finalizzazione Audio M4A') &&
+        i18nSrc.includes('Converting MP3 Audio') &&
+        i18nSrc.includes('Finalizing M4A Audio'),
+      'i18n.js deve contenere etichette audio distinte in IT ed EN'
+    );
+    assert.ok(popupSrc.includes('phaseConvertingMp3') && popupSrc.includes('phaseFinalizingM4a'), 'popup.js deve usare chiavi i18n audio distinte');
     const popupHtml = fs.readFileSync(path.join(ROOT, 'extension', 'popup.html'), 'utf8');
     assert.ok(popupHtml.includes('id="diagLogsBox"') && popupHtml.includes('id="copyLogsBtn"'), 'popup.html deve includere riquadro log diagnostici copiabili');
     console.log(`       OK - Fast-path LibAV C-API verificato (MP3 12s in ${mp3ElapsedMs}ms, ${mp3LiveEvents.length} eventi live, ${loopTicksDuringMux} tick event-loop, MP4+M4A C-API & log diagnostici OK).`);
@@ -1236,12 +1248,84 @@ console.log(JSON.stringify(res));
     assert.ok(popupHtml.includes('id="supportBanner"') && popupHtml.includes('id="headerSupportBtn"') && popupHtml.includes('id="settingsSupportCard"'));
     assert.ok(popupSrc.includes('https://ko-fi.com/marco_rocci') && popupSrc.includes('handleSupportClick'));
     const extManifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'extension', 'manifest.json'), 'utf8'));
-    assert.equal(extManifest.name, 'DropBot — Video & Audio Downloader');
+    assert.equal(extManifest.default_locale, 'en');
+    assert.equal(extManifest.name, '__MSG_extName__');
     assert.equal(extManifest.version, '1.0.0');
     assert.ok(popupHtml.includes('<h1>DropBot</h1>'));
     console.log('       OK - Milestone Ko-fi (3/10/25/50/+50), cooldown anti-spam (3g/45g), brand DropBot, UI e .github/FUNDING.yml verificati.');
 
-    console.log('\n=== TUTTI I 18 TEST END-TO-END SUPERATI CON SUCCESSO ===');
+    // [19/19] Internationalization: browser language auto-detection, English fallback, Settings override & key parity
+    console.log('[19/19] Test localizzazione EN/IT (rilevamento browser, fallback inglese, parità chiavi e _locales)...');
+    const i18nMod = await import(pathToFileURL(path.join(ROOT, 'extension', 'lib', 'i18n.mjs')).href);
+    assert.equal(i18nMod.resolveUiLanguage('auto', 'it-IT'), 'it');
+    assert.equal(i18nMod.resolveUiLanguage('auto', 'it'), 'it');
+    assert.equal(i18nMod.resolveUiLanguage('auto', 'it_CH'), 'it');
+    assert.equal(i18nMod.resolveUiLanguage('auto', 'en-US'), 'en');
+    assert.equal(i18nMod.resolveUiLanguage('auto', 'fr-FR'), 'en', 'Lingue non supportate devono fare fallback a inglese');
+    assert.equal(i18nMod.resolveUiLanguage('auto', 'de-DE'), 'en', 'Lingue non supportate devono fare fallback a inglese');
+    assert.equal(i18nMod.resolveUiLanguage('auto', ''), 'en', 'Lingua vuota deve fare fallback a inglese');
+    assert.equal(i18nMod.resolveUiLanguage('en', 'it-IT'), 'en', 'Override Impostazioni EN deve prevalere');
+    assert.equal(i18nMod.resolveUiLanguage('it', 'en-US'), 'it', 'Override Impostazioni IT deve prevalere');
+
+    const enKeys = Object.keys(i18nMod.MESSAGES.en).sort();
+    const itKeys = Object.keys(i18nMod.MESSAGES.it).sort();
+    assert.deepEqual(itKeys, enKeys, 'I dizionari EN e IT devono avere esattamente le stesse chiavi');
+    assert.equal(i18nMod.localizeOptionLabel({ label: 'Migliore qualità (1080p) • MP4' }, 'en'), 'Best quality (1080p) • MP4');
+    assert.equal(i18nMod.localizeOptionLabel({ label: 'Solo Audio — MP3 (192 kbps)' }, 'en'), 'Audio Only — MP3 (192 kbps)');
+    assert.equal(i18nMod.localizeOptionLabel({ label: 'Audio Only — MP3 (192 kbps)' }, 'it'), 'Solo Audio — MP3 (192 kbps)');
+    assert.ok(popupHtml.includes('id="uiLangSelect"'), 'popup.html deve contenere il selettore lingua in Impostazioni');
+
+    const enLoc = JSON.parse(fs.readFileSync(path.join(ROOT, 'extension', '_locales', 'en', 'messages.json'), 'utf8'));
+    const itLoc = JSON.parse(fs.readFileSync(path.join(ROOT, 'extension', '_locales', 'it', 'messages.json'), 'utf8'));
+    assert.equal(enLoc.extName.message, 'DropBot — Video & Audio Downloader');
+    assert.equal(itLoc.extName.message, 'DropBot — Video & Audio Downloader');
+    assert.ok(enLoc.extDescription.message.length <= 132 && itLoc.extDescription.message.length <= 132);
+    console.log(`       OK - i18n EN/IT verificato (${enKeys.length} chiavi in parità, auto-detect + fallback EN + _locales OK).`);
+
+    // [20/20] Chrome Web Store screenshots compliance (en/ + it/, 5 files each, exact 1280x800, 24-bit RGB PNG, no alpha, no tRNS)
+    console.log('[20/20] Test conformità screenshot Chrome Web Store (en/ e it/, 5+5 file, 1280x800, 24-bit PNG senza alpha)...');
+    const pngSig20 = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+    let verifiedShotsTotal = 0;
+    for (const loc of ['en', 'it']) {
+      const locDir = path.join(ROOT, 'screenshots', loc);
+      assert.ok(fs.existsSync(locDir), `Cartella screenshots/${loc}/ mancante`);
+      const shotFiles = fs.readdirSync(locDir).filter((f) => /\.png$/i.test(f)).sort();
+      assert.ok(shotFiles.length >= 1 && shotFiles.length <= 5, `Attesi 1..5 screenshot PNG in screenshots/${loc}/, trovati: ${shotFiles.length}`);
+      assert.equal(shotFiles.length, 5, `Attesi 5 screenshot PNG in screenshots/${loc}/, trovati: ${shotFiles.length}`);
+      for (const file of shotFiles) {
+        const buf = fs.readFileSync(path.join(locDir, file));
+        assert.ok(buf.subarray(0, 8).equals(pngSig20), `${loc}/${file}: firma PNG non valida`);
+        let pos = 8;
+        let w = 0;
+        let h = 0;
+        let depth = 0;
+        let ctype = -1;
+        let hasTrns = false;
+        while (pos + 12 <= buf.length) {
+          const len = buf.readUInt32BE(pos);
+          const type = buf.subarray(pos + 4, pos + 8).toString('ascii');
+          if (type === 'IHDR') {
+            w = buf.readUInt32BE(pos + 8);
+            h = buf.readUInt32BE(pos + 12);
+            depth = buf[pos + 16];
+            ctype = buf[pos + 17];
+          } else if (type === 'tRNS') {
+            hasTrns = true;
+          }
+          pos += 12 + len;
+          if (type === 'IEND') break;
+        }
+        assert.equal(w, 1280, `${loc}/${file}: larghezza ${w} != 1280`);
+        assert.equal(h, 800, `${loc}/${file}: altezza ${h} != 800`);
+        assert.equal(depth, 8, `${loc}/${file}: bitDepth ${depth} != 8`);
+        assert.equal(ctype, 2, `${loc}/${file}: colorType ${ctype} != 2 (richiesto 24-bit RGB senza alpha!)`);
+        assert.equal(hasTrns, false, `${loc}/${file}: non deve contenere chunk tRNS`);
+        verifiedShotsTotal++;
+      }
+    }
+    console.log(`       OK - ${verifiedShotsTotal} screenshot Chrome Web Store verificati (5 EN + 5 IT, 1280x800, 24-bit RGB colorType=2, zero alpha).`);
+
+    console.log('\n=== TUTTI I 20 TEST END-TO-END SUPERATI CON SUCCESSO ===');
   } finally {
     companionSrv.jobManager.cancelAll();
     companionSrv.server.close();

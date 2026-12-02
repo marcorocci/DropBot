@@ -10,6 +10,7 @@ import {
   applySupportDismissed,
   applySupportClicked,
 } from './lib/supportLogic.mjs';
+import { resolveUiLanguage, t as translate } from './lib/i18n.mjs';
 
 const COMPANION_BASE = 'http://127.0.0.1:48721';
 const NATIVE_HOST_NAME = 'com.bravevideodownloader.companion';
@@ -161,6 +162,15 @@ async function getEngineMode() {
     return res.engineMode || 'auto';
   } catch {
     return 'auto';
+  }
+}
+
+async function getActiveLang() {
+  try {
+    const res = await chrome.storage.local.get({ uiLang: 'auto' });
+    return resolveUiLanguage(res.uiLang || 'auto');
+  } catch {
+    return resolveUiLanguage('auto');
   }
 }
 
@@ -1091,14 +1101,14 @@ function startCompanionJobWatcher() {
               saveAs: false,
             });
             meta.chromeDownloadId = dlId;
+            const lang = await getActiveLang();
             notifyTabToast(
               meta.tabId,
-              job.mode === 'audio'
-                ? 'Audio completato ✓ (salvato nei Download di Brave)'
-                : 'Download completato ✓ (salvato nei Download di Brave)'
+              translate(lang, job.mode === 'audio' ? 'toastCompDoneAudio' : 'toastCompDoneVideo')
             );
           } catch (err) {
-            notifyTabToast(meta.tabId, `Errore salvataggio in Brave: ${err.message}`, true);
+            const lang = await getActiveLang();
+            notifyTabToast(meta.tabId, translate(lang, 'toastSaveError', { error: err.message }), true);
           }
         }
       } else if (job.status === 'failed' && meta && !meta.notifiedError) {
@@ -1306,10 +1316,10 @@ async function probeInBrowser({ url, pageUrl = '', pageTitle = '', headers = {} 
       };
     }
 
+    const lang = await getActiveLang();
     return {
       ok: false,
-      message:
-        'In modalità solo browser (WASM) usa gli stream HLS/DASH/MP4 rilevati qui sotto, oppure attiva il motore Automatico.',
+      message: translate(lang, 'wasmProbeFallbackMsg'),
     };
   } catch (err) {
     return { ok: false, message: `Errore analisi in-browser: ${err.message}` };
@@ -1528,15 +1538,15 @@ chrome.downloads.onChanged.addListener((delta) => {
         const totalSec = ((Date.now() - (job.createdAt || Date.now())) / 1000).toFixed(1);
         pushDiagLog(jobId, `Salvato nei Download di Brave ✓ (tempo totale: ${totalSec}s)`);
         refreshGlobalProgressBadge({ justCompleted: true });
-        notifyTabToast(
-          job.sourceTabId,
-          job.mode === 'audio'
-            ? 'Audio WASM completato ✓ (salvato in Brave)'
-            : 'Download WASM completato ✓ (salvato in Brave)'
-        );
+        getActiveLang().then((lang) => {
+          notifyTabToast(
+            job.sourceTabId,
+            translate(lang, job.mode === 'audio' ? 'toastWasmDoneAudio' : 'toastWasmDoneVideo')
+          );
+        });
       } else if (job.status !== 'canceled') {
         job.status = 'failed';
-        job.error = 'Salvataggio file interrotto dal browser.';
+        job.error = translate(resolveUiLanguage('auto'), 'toastDownloadInterrupted');
         refreshGlobalProgressBadge();
       }
     }
@@ -1932,6 +1942,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
       case 'COMPANION_PROBE': {
         if (isRestrictedStoreHost(msg.url) || isRestrictedStoreHost(msg.pageUrl)) {
+          const lang = await getActiveLang();
           sendResponse({
             reachable: true,
             status: 200,
@@ -1939,7 +1950,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             data: {
               ok: false,
               restrictedSite: true,
-              message: 'Per rispetto delle policy del Chrome Web Store, il download da questo sito non è supportato.',
+              message: translate(lang, 'restrictedError'),
             },
           });
           return;
@@ -1989,13 +2000,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
       case 'COMPANION_DOWNLOAD': {
         if (isRestrictedStoreHost(msg.url) || isRestrictedStoreHost(msg.pageUrl)) {
+          const lang = await getActiveLang();
           sendResponse({
             reachable: true,
             engine: 'wasm',
             data: {
               ok: false,
               restrictedSite: true,
-              error: 'Per rispetto delle policy del Chrome Web Store, il download da questo sito non è supportato.',
+              error: translate(lang, 'restrictedError'),
             },
           });
           return;
@@ -2084,13 +2096,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         const tabId = sender.tab?.id ?? -1;
         const tabUrl = sender.tab?.url || msg.pageUrl || '';
         if (isRestrictedStoreHost(tabUrl) || isRestrictedStoreHost(msg.videoSrc)) {
+          const lang = await getActiveLang();
           sendResponse({
             reachable: true,
             engine: 'wasm',
             data: {
               ok: false,
               restrictedSite: true,
-              error: 'Per rispetto delle policy del Chrome Web Store, il download da questo sito non è supportato.',
+              error: translate(lang, 'restrictedError'),
             },
           });
           return;
@@ -2170,9 +2183,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           return;
         }
 
+        const lang = await getActiveLang();
         sendResponse({
           reachable: false,
-          data: { ok: false, offline: true, error: 'Apri il popup per analizzare i flussi della pagina.' },
+          data: { ok: false, offline: true, error: translate(lang, 'openPopupHint') },
         });
         return;
       }

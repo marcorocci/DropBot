@@ -11,6 +11,7 @@
     "setup": "node companion/setup.js",
     "start": "node companion/server.js",
     "icons": "node scripts/generate-icons.js",
+    "screenshots": "node scripts/generate-screenshots.js",
     "build:store": "node scripts/build-store.js",
     "test": "node scripts/test-e2e.js"
   }

@@ -1,0 +1,8 @@
+{
+  "extName": {
+    "message": "DropBot — Video & Audio Downloader"
+  },
+  "extDescription": {
+    "message": "Save HLS, DASH & MP4 web streams offline in multiple resolutions with Video+Audio merge or MP3/M4A audio. 100% local in WASM."
+  }
+}

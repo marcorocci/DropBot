@@ -23,7 +23,7 @@ Before uploading the `.zip` package to the Chrome Web Store, ensure all 5 policy
 
 ---
 
-## 1. Store Listing Copy — English (Primary)
+## 1. Store Listing Copy — English (`en`, Primary)
 
 ### Extension Name *(max 45 characters — 34 used)*
 ```text
@@ -61,6 +61,47 @@ Detect and save non-DRM web video and audio streams directly to your computer wi
 📌 IMPORTANT NOTICE
 • In compliance with Chrome Web Store policies, DropBot does not support downloading from YouTube or DRM-protected streaming services.
 • Please use this tool responsibly and only download media you own, are licensed to save, or have permission to archive offline.
+```
+
+---
+
+## 1B. Scheda Store — Italiano (`it`, Seconda Lingua)
+
+Nella Dashboard del Chrome Web Store, grazie a `_locales/it/messages.json` comparirà automaticamente anche la scheda **Italiano** dove potrai incollare questi testi e caricare gli screenshot italiani da `screenshots/it/`:
+
+### Nome Estensione *(max 45 caratteri — 34 usati)*
+```text
+DropBot — Video & Audio Downloader
+```
+
+### Riepilogo breve *(max 132 caratteri — 122 usati)*
+```text
+Salva offline flussi video HLS, DASH e MP4 in più risoluzioni con unione Video+Audio o solo MP3/M4A. 100% locale in WASM.
+```
+
+### Descrizione Completa (IT) — Pronta da incollare
+```text
+Rileva e salva direttamente sul tuo computer flussi video e audio web non protetti da DRM, con scelta della risoluzione, unione rapida Video + Audio in MP4 ed estrazione Solo Audio (MP3 / M4A) — elaborato al 100% in locale dentro il browser, senza server esterni, senza pubblicità e senza tracciamento.
+
+⚡ FUNZIONALITÀ PRINCIPALI
+• Motore WebAssembly integrato ultra-rapido (LibAV C-API): unisce i flussi Video + Audio in MP4 e converte l'audio direttamente nel browser senza richiedere alcun programma esterno.
+• Scelta multi-risoluzione automatica: analizza i manifest HLS (.m3u8) e MPEG-DASH (.mpd) permettendoti di scegliere esattamente la qualità desiderata (4K, 1440p, 1080p, 720p, 480p, 360p) prima di avviare il download.
+• Audio sempre sincronizzato: abbina automaticamente le tracce video e audio separate (CMAF/fMP4 e MPEG-TS) dando priorità allo Stereo AAC universale.
+• Estrazione Solo Audio: salva rapidamente la traccia audio in formato M4A (copia lossless) oppure MP3 (192 kbps).
+• Download multipli in parallelo: scarica più video e tracce audio contemporaneamente — ogni operazione gira in un Web Worker isolato con annullamento immediato e pulizia automatica della memoria.
+• Zero saturazione della RAM: utilizza l'Origin Private File System (OPFS) per gestire in streaming su disco anche file HD/4K di grandi dimensioni e consegnarli direttamente nella barra Download del browser.
+• Pannello Laterale fisso (Side Panel): fissa DropBot di lato con un clic (📌) per monitorare i flussi rilevati e l'avanzamento in tempo reale mentre navighi.
+• Log Diagnostici integrati: consulta codec, tempi del motore e avanzamento fase per fase direttamente dalla scheda Download o dalle Impostazioni.
+
+🔒 100% PRIVATO, GRATUITO E LOCALE
+• Parsing dei manifest, decifratura standard HLS AES-128 non-DRM, unione MP4 e conversione MP3/M4A avvengono interamente sul tuo dispositivo.
+• Nessun account, nessun abbonamento, nessuna pubblicità, nessuna telemetria e zero dati inviati a server dello sviluppatore.
+• Lingua automatica: segue la lingua del browser (Italiano / Inglese con fallback in inglese) con selettore manuale in Impostazioni.
+• Rispetto integrale del DRM: rileva automaticamente i flussi protetti da Widevine, FairPlay e PlayReady avvisando chiaramente che i contenuti protetti da DRM non possono essere scaricati.
+
+📌 NOTE IMPORTANTI
+• Nel rispetto delle norme del Chrome Web Store, DropBot non supporta il download da YouTube né da piattaforme con contenuti protetti da DRM.
+• Utilizza questo strumento in modo responsabile, esclusivamente per contenuti di cui detieni i diritti, di pubblico dominio o per i quali sei autorizzato al salvataggio offline.
 ```
 
 ---
@@ -105,7 +146,8 @@ Detect non-DRM HLS, DASH, and direct HTML5 media streams on the active webpage a
 | Asset | Dimensions | Status |
 |---|---|---|
 | **Store Icon** | `128 × 128 px` PNG | ✅ Ready: `extension/icons/icon128.png` |
-| **Screenshots (min 1, recommended 3–4)** | `1280 × 800 px` or `640 × 400 px` PNG/JPG | Capture in Chrome/Brave: (1) Popup with HLS/DASH resolution picker, (2) Downloads tab with 2+ parallel downloads + live progress bar, (3) Side Panel pinned next to a web player, (4) Built-in Diagnostic Logs |
+| **Screenshots — English (`en`, max 5)** | `1280 × 800 px` 24-bit PNG (no alpha) | ✅ Ready in `screenshots/en/` (`01`–`05`, regenerated via `npm run screenshots`): upload all 5 to the **English** Store listing tab |
+| **Screenshots — Italiano (`it`, max 5)** | `1280 × 800 px` 24-bit PNG (no alpha) | ✅ Ready in `screenshots/it/` (`01`–`05`, regenerated via `npm run screenshots`): upload all 5 to the **Italiano** Store listing tab |
 | **Small Promo Tile** *(recommended)* | `440 × 280 px` PNG/JPG | Optional, improves visibility in Store search results |
 | **Marquee Promo Tile** *(optional)* | `1400 × 560 px` PNG/JPG | Only required if applying for the *Featured* badge |
 

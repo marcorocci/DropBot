@@ -223,10 +223,11 @@ async function main() {
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 
   delete manifest.key;
-  manifest.name = STORE_NAME;
-  manifest.description = STORE_DESCRIPTION;
+  manifest.default_locale = 'en';
+  manifest.name = '__MSG_extName__';
+  manifest.description = '__MSG_extDescription__';
   if (manifest.action) {
-    manifest.action.default_title = STORE_NAME;
+    manifest.action.default_title = '__MSG_extName__';
   }
   manifest.permissions = (manifest.permissions || []).filter((p) => !REMOVED_STORE_PERMISSIONS.has(p));
   manifest.host_permissions = ['<all_urls>'];
@@ -238,12 +239,22 @@ async function main() {
   }
   fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
 
-  // 3. Automated Store Compliance Verification
+  // 3. Automated Store Compliance Verification (manifest + _locales)
   const verifiedManifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   assert.equal(verifiedManifest.key, undefined, 'manifest.json Store non deve contenere "key"!');
-  assert.ok(verifiedManifest.name.length <= 45, `Nome Store troppo lungo (${verifiedManifest.name.length} > 45)`);
-  assert.ok(verifiedManifest.description.length <= 132, `Descrizione Store troppo lunga (${verifiedManifest.description.length} > 132)`);
-  assert.equal(/youtube/i.test(`${verifiedManifest.name} ${verifiedManifest.description}`), false, 'Nome/descrizione Store non devono citare YouTube!');
+  assert.equal(verifiedManifest.default_locale, 'en', 'default_locale deve essere "en"');
+  assert.equal(verifiedManifest.name, '__MSG_extName__');
+  assert.equal(verifiedManifest.description, '__MSG_extDescription__');
+  for (const loc of ['en', 'it']) {
+    const locPath = path.join(STORE_UNPACKED, '_locales', loc, 'messages.json');
+    assert.ok(fs.existsSync(locPath), `Manca _locales/${loc}/messages.json`);
+    const msgs = JSON.parse(fs.readFileSync(locPath, 'utf8'));
+    const locName = msgs.extName?.message || '';
+    const locDesc = msgs.extDescription?.message || '';
+    assert.ok(locName.length > 0 && locName.length <= 45, `Nome Store (${loc}) troppo lungo (${locName.length} > 45)`);
+    assert.ok(locDesc.length > 0 && locDesc.length <= 132, `Descrizione Store (${loc}) troppo lunga (${locDesc.length} > 132)`);
+    assert.equal(/youtube/i.test(`${locName} ${locDesc}`), false, `Nome/descrizione Store (${loc}) non devono citare YouTube!`);
+  }
   for (const forbidden of ['nativeMessaging', 'cookies', 'scripting']) {
     assert.equal(verifiedManifest.permissions.includes(forbidden), false, `Permesso non necessario nella build Store: ${forbidden}`);
   }
@@ -280,6 +291,8 @@ async function main() {
 
   assert.equal(zipEntries.length, fileCount, 'Conteggio file ZIP non coerente');
   assert.ok(zipEntries.includes('manifest.json'), 'manifest.json deve trovarsi alla radice dello ZIP');
+  assert.ok(zipEntries.includes('_locales/en/messages.json'), '_locales/en/messages.json mancante nello ZIP');
+  assert.ok(zipEntries.includes('_locales/it/messages.json'), '_locales/it/messages.json mancante nello ZIP');
   assert.ok(zipEntries.includes('wasm/libav-6.5.7.1-h264-aac-mp3.wasm.wasm'), 'Binario WASM mancante nello ZIP');
   assert.ok(zipEntries.includes('icons/icon128.png'), 'Icona 128px mancante nello ZIP');
   assert.ok(zipEntries.every((e) => !e.includes('\\')), 'Trovati backslash Windows nei path ZIP!');

@@ -21,6 +21,43 @@
   let lastHref = location.href;
   let scanTimer = null;
   let showOverlayEnabled = true;
+  let uiLangPref = 'auto';
+
+  function getActiveLang() {
+    if (globalThis.DropBotI18n) {
+      return globalThis.DropBotI18n.resolveUiLanguage(uiLangPref);
+    }
+    const nav = String(navigator?.language || 'en').toLowerCase();
+    return nav === 'it' || nav.startsWith('it-') ? 'it' : 'en';
+  }
+
+  function tr(key, vars) {
+    if (globalThis.DropBotI18n) {
+      return globalThis.DropBotI18n.t(getActiveLang(), key, vars);
+    }
+    return key;
+  }
+
+  function updateOverlayTranslations() {
+    if (!overlayShadow) return;
+    const btn = overlayShadow.getElementById('bvdBtn');
+    const btnLabel = overlayShadow.getElementById('bvdBtnLabel');
+    const menuTitle = overlayShadow.getElementById('bvdMenuTitle');
+    if (btn) btn.title = tr('overlayBtnTitle');
+    if (btnLabel) btnLabel.textContent = tr('overlayBtnLabel');
+    if (menuTitle) menuTitle.textContent = tr('overlayMenuTitle');
+    const map = {
+      best: 'overlayBest',
+      '1080p': 'overlay1080',
+      '720p': 'overlay720',
+      '480p': 'overlay480',
+      'audio-mp3': 'overlayMp3',
+    };
+    overlayShadow.querySelectorAll('.bvd-item[data-preset]').forEach((item) => {
+      const k = map[item.getAttribute('data-preset')];
+      if (k) item.textContent = tr(k);
+    });
+  }
 
   // Shadow DOM hover overlay state
   let overlayHost = null;
@@ -244,16 +281,16 @@
         .bvd-toast.show { display: block; }
       </style>
       <div class="bvd-wrap" id="bvdWrap">
-        <button class="bvd-btn" id="bvdBtn" type="button" title="Scarica video offline">
-          <span>⬇</span><span>Scarica</span>
+        <button class="bvd-btn" id="bvdBtn" type="button" title="Download video offline">
+          <span>⬇</span><span id="bvdBtnLabel">Download</span>
         </button>
         <div class="bvd-menu" id="bvdMenu">
-          <div class="bvd-menu-title">Scaricamento rapido (con audio)</div>
-          <button class="bvd-item" data-preset="best" type="button">★ Migliore qualità (MP4 + Audio)</button>
+          <div class="bvd-menu-title" id="bvdMenuTitle">Quick download (with audio)</div>
+          <button class="bvd-item" data-preset="best" type="button">★ Best quality (MP4 + Audio)</button>
           <button class="bvd-item" data-preset="1080p" type="button">1080p Full HD (MP4 + Audio)</button>
           <button class="bvd-item" data-preset="720p" type="button">720p HD (MP4 + Audio)</button>
           <button class="bvd-item" data-preset="480p" type="button">480p SD (MP4 + Audio)</button>
-          <button class="bvd-item" data-preset="audio-mp3" type="button">🎵 Solo Audio (MP3 320k)</button>
+          <button class="bvd-item" data-preset="audio-mp3" type="button">🎵 Audio Only (MP3)</button>
         </div>
         <div class="bvd-toast" id="bvdToast"></div>
       </div>
@@ -295,7 +332,7 @@
           ? activeVideo.currentSrc
           : '';
 
-      showToast('Avvio download...', false);
+      showToast(tr('overlayStarting'), false);
       safeSendMessage(
         {
           type: 'COMPANION_QUICK_DOWNLOAD',
@@ -306,16 +343,17 @@
         },
         (res) => {
           if (res?.reachable && res?.data?.ok) {
-            showToast('Download avviato ✓ (vedi popup)', false);
+            showToast(tr('overlayStarted'), false);
           } else if (res?.data?.offline) {
-            showToast('Companion offline: avvia avvia-companion.bat', true);
+            showToast(tr('overlayOffline'), true);
           } else {
-            showToast(res?.data?.error || 'Errore avvio download', true);
+            showToast(res?.data?.error || tr('toastStartError'), true);
           }
         }
       );
     });
 
+    updateOverlayTranslations();
     document.documentElement.appendChild(overlayHost);
   }
 
@@ -411,10 +449,12 @@
     { passive: true }
   );
 
-  // Sync overlay toggle setting
+  // Sync overlay toggle & language settings
   try {
-    chrome.storage.local.get({ showOverlayButton: true }, (items) => {
+    chrome.storage.local.get({ showOverlayButton: true, uiLang: 'auto' }, (items) => {
       showOverlayEnabled = items.showOverlayButton !== false;
+      uiLangPref = items.uiLang || 'auto';
+      updateOverlayTranslations();
       if (!showOverlayEnabled) hideOverlayNow();
     });
 
@@ -422,6 +462,10 @@
       if (area === 'local' && changes.showOverlayButton) {
         showOverlayEnabled = changes.showOverlayButton.newValue !== false;
         if (!showOverlayEnabled) hideOverlayNow();
+      }
+      if (area === 'local' && changes.uiLang) {
+        uiLangPref = changes.uiLang.newValue || 'auto';
+        updateOverlayTranslations();
       }
     });
   } catch {
