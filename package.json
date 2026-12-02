@@ -1,0 +1,17 @@
+{
+  "name": "dropbot",
+  "version": "1.0.0",
+  "description": "DropBot — Chromium/Brave Manifest V3 extension + optional Node.js companion (yt-dlp + FFmpeg) for offline video and audio downloading.",
+  "type": "commonjs",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "setup": "node companion/setup.js",
+    "start": "node companion/server.js",
+    "icons": "node scripts/generate-icons.js",
+    "build:store": "node scripts/build-store.js",
+    "test": "node scripts/test-e2e.js"
+  }
+}

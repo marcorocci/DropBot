@@ -1,0 +1,12 @@
+companion/bin/
+companion/temp/
+companion/config.json
+companion/extension-key.json
+companion/com.bravevideodownloader.companion.json
+companion/native-host.bat
+example/
+node_modules/
+.test-tmp/
+dist/
+*.zip
+*.log

@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "DropBot — Video & Audio Downloader",
+  "version": "1.0.0",
+  "description": "Save web videos, HLS & DASH streams offline in multiple resolutions with Video+Audio merge or MP3/M4A audio (Native + WASM).",
+  "permissions": [
+    "tabs",
+    "webRequest",
+    "declarativeNetRequest",
+    "cookies",
+    "storage",
+    "downloads",
+    "scripting",
+    "offscreen",
+    "nativeMessaging",
+    "sidePanel",
+    "unlimitedStorage"
+  ],
+  "host_permissions": [
+    "<all_urls>",
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "DropBot — Video & Audio Downloader",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "popup.html?sidepanel=1"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "injected-main.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsNa3TuwDhFndXxJylTzIEnPXR2MB4HQbXNgiQAHqKYPRQ6RFVW1EVBu80HHqetoR9ooCkrut+7mARUzzp+A9kUUEn0wuACnvudJKl5DMVRZJVOtexUQOBT3ns86D1/jAx5sfqgljCWQFj/zFfm8S30OlXxiDNU/oQRpYTU6GUM9KW4DJlLLoIQkWsq3vdXD7YzurADeaNfENPGxx5nb3fi/G+c1M03F49FirStTewEX/r/y1nYDhlnRo+CaL3dI/98MB+VN5GoiBOA9rG8hQzm/5434MZKcHlL8i4qtnUgL1nchiNZ8EUp8ffRcaIZUBzqXwyXbPAyvsWsZyNdsHoQIDAQAB"
+}

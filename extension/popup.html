@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DropBot — Video & Audio Downloader</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <img src="icons/icon32.png" alt="Logo" class="brand-icon" />
+      <div class="brand-text">
+        <h1>DropBot</h1>
+        <span id="brandSubtitle" class="subtitle">Native Auto + WASM • Multi-risoluzione</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <div id="statusPill" class="status-pill status-loading" title="Stato del motore di download">
+        <span class="dot"></span>
+        <span id="statusText">Verifica...</span>
+      </div>
+      <button id="headerSupportBtn" class="icon-btn support-icon-btn" type="button" title="Progetto 100% gratuito • Offrimi un caffè su Ko-fi ☕" aria-label="Supporta su Ko-fi">
+        ☕
+      </button>
+      <button id="openSidePanelBtn" class="icon-btn" type="button" title="Apri fisso nel pannello laterale di Brave">
+        📌
+      </button>
+    </div>
+  </header>
+
+  <div id="offlineBanner" class="banner banner-info hidden">
+    <div class="banner-body">
+      <strong id="offlineBannerTitle">Modalità 100% Browser (WASM) attiva</strong>
+      <p id="offlineBannerDesc">HLS (.m3u8), DASH (.mpd) e MP4 funzionano direttamente in Brave. Per YouTube/social esegui una volta <code>npm run setup</code>.</p>
+    </div>
+    <button id="retryHealthBtn" class="btn btn-sm btn-secondary" type="button">Riprova</button>
+  </div>
+
+  <div id="setupBanner" class="banner banner-warn hidden">
+    <div class="banner-body">
+      <strong>yt-dlp non ancora installato</strong>
+      <p>Scarica automaticamente <code>yt-dlp.exe</code> ufficiale per supportare 1.800+ siti e tutte le risoluzioni.</p>
+    </div>
+    <button id="installYtDlpBtn" class="btn btn-sm btn-primary" type="button">Installa ora</button>
+  </div>
+
+  <div id="drmBanner" class="banner banner-warn hidden">
+    <div class="banner-body">
+      <strong>Contenuto protetto da DRM rilevato</strong>
+      <p>Questo player utilizza crittografia DRM (es. Widevine). I video protetti da DRM non possono essere scaricati.</p>
+    </div>
+  </div>
+
+  <div id="restrictedBanner" class="banner banner-info hidden">
+    <div class="banner-body">
+      <strong>Sito non supportato in questa versione</strong>
+      <p>Per rispetto delle policy del Chrome Web Store, il download da questa piattaforma è disabilitato.</p>
+    </div>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="page" role="tab" type="button">
+      Pagina <span id="pageBadge" class="tab-badge hidden">0</span>
+    </button>
+    <button class="tab-btn" data-tab="downloads" role="tab" type="button">
+      Download <span id="downloadsBadge" class="tab-badge hidden">0</span>
+    </button>
+    <button class="tab-btn" data-tab="settings" role="tab" type="button">
+      Impostazioni
+    </button>
+  </nav>
+
+  <main class="content">
+    <div id="supportBanner" class="support-banner hidden" role="region" aria-label="Supporta il progetto">
+      <div class="support-banner-top">
+        <div class="support-banner-copy">
+          <div id="supportBannerTitle" class="support-banner-title">☕ Già 3 download completati gratis!</div>
+          <p class="support-banner-desc">
+            100% gratuito, locale, zero pubblicità e zero abbonamenti. Se questo progetto indipendente ti fa risparmiare tempo, puoi offrirmi un caffè!
+          </p>
+        </div>
+        <button id="supportDismissBtn" class="support-dismiss-btn" type="button" title="Nascondi promemoria" aria-label="Chiudi promemoria">✕</button>
+      </div>
+      <div class="support-banner-actions">
+        <button id="supportBannerBtn" class="btn btn-xs btn-kofi" type="button">☕ Offrimi un caffè su Ko-fi</button>
+        <button id="supportLaterBtn" class="btn btn-xs btn-ghost" type="button">Più tardi</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: PAGINA -->
+    <section id="tab-page" class="tab-panel active">
+      <div class="card page-card">
+        <div class="card-header">
+          <div class="page-meta">
+            <div id="pageTitle" class="page-title">Caricamento scheda...</div>
+            <div id="pageDomain" class="page-domain"></div>
+          </div>
+          <button id="probePageBtn" class="btn btn-primary btn-sm" type="button">
+            🔍 Analizza
+          </button>
+        </div>
+        <div id="pageProbeStatus" class="probe-status hidden"></div>
+        <div id="pageVideosContainer" class="videos-list"></div>
+      </div>
+
+      <div id="embedsSection" class="section hidden">
+        <div class="section-title">Player incorporati (iframe)</div>
+        <div id="embedsList" class="streams-list"></div>
+      </div>
+
+      <div id="streamsSection" class="section">
+        <div class="section-header">
+          <span class="section-title">Flussi video rilevati (HLS / DASH / MP4)</span>
+          <span id="streamsCount" class="muted-count">0</span>
+        </div>
+        <div id="streamsEmpty" class="empty-box">
+          Nessuno stream diretto intercettato ancora.<br />
+          <span>Avvia la riproduzione del video nella pagina oppure clicca <strong>Analizza</strong> qui sopra.</span>
+        </div>
+        <div id="streamsList" class="streams-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DOWNLOAD -->
+    <section id="tab-downloads" class="tab-panel">
+      <div class="toolbar">
+        <button id="openFolderBtn" class="btn btn-secondary btn-sm" type="button">📂 Apri cartella</button>
+        <button id="clearJobsBtn" class="btn btn-ghost btn-sm" type="button">🗑 Pulisci completati</button>
+      </div>
+      <div id="jobsEmpty" class="empty-box">
+        Nessun download in corso o recente.
+      </div>
+      <div id="jobsList" class="jobs-list"></div>
+    </section>
+
+    <!-- TAB 3: IMPOSTAZIONI -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="card settings-card" data-companion-only="1">
+        <label class="field-label" for="engineModeSelect">Motore di scaricamento</label>
+        <select id="engineModeSelect" class="format-select" style="width:100%;">
+          <option value="auto">Automatico (Native Host yt-dlp + WASM interno)</option>
+          <option value="wasm">100% Interno al Browser (Solo WASM • Zero processi esterni)</option>
+          <option value="companion">Solo Companion Native (yt-dlp + FFmpeg)</option>
+        </select>
+        <div class="toggle-desc" style="margin-top:6px;">
+          In modalità <strong>Automatico</strong>, Brave avvia il Native Host da solo solo quando serve e usa il motore WASM integrato come fallback immediato.
+        </div>
+      </div>
+
+      <div class="card settings-card" data-companion-only="1">
+        <label class="field-label" for="downloadDirInput">Cartella salvataggio (Companion yt-dlp)</label>
+        <div class="input-row">
+          <input id="downloadDirInput" type="text" class="text-input" placeholder="C:\Users\...\Downloads\VideoOffline" />
+          <button id="saveDirBtn" class="btn btn-primary btn-sm" type="button">Salva</button>
+        </div>
+        <div id="dirSaveFeedback" class="field-feedback"></div>
+      </div>
+
+      <div class="card settings-card">
+        <label class="toggle-row">
+          <input id="overlayToggle" type="checkbox" checked />
+          <div>
+            <div class="toggle-title">Pulsante rapido sopra i video</div>
+            <div class="toggle-desc">Mostra il pulsante "⬇ Scarica" passando il mouse sopra i player HTML5 nelle pagine web.</div>
+          </div>
+        </label>
+      </div>
+
+      <div id="settingsSupportCard" class="card settings-card support-settings-card">
+        <div class="support-settings-head">
+          <span class="support-settings-title">☕ Progetto indipendente • 100% Gratuito</span>
+          <span id="settingsSupportBadge" class="support-stat-pill hidden">0 salvati</span>
+        </div>
+        <p class="toggle-desc support-settings-desc">
+          Sviluppato senza pubblicità, senza tracciamento e senza abbonamenti. Se DropBot ti è utile, puoi supportarmi su Ko-fi.
+        </p>
+        <button id="settingsSupportBtn" class="btn btn-sm btn-kofi" type="button">
+          ☕ Offrimi un caffè su Ko-fi
+        </button>
+      </div>
+
+      <div class="card settings-card">
+        <div class="section-title" style="margin-bottom:8px;">Diagnostica Motore</div>
+        <div id="diagList" class="diag-list">
+          <div class="diag-row"><span>ID Estensione</span><strong id="diagExtId">-</strong></div>
+          <div class="diag-row"><span>Motore WASM interno</span><strong style="color:#a78bfa;">Pronto (LibAV C-API + OPFS)</strong></div>
+          <div class="diag-row" data-companion-only="1"><span>Native Messaging Host</span><strong id="diagNative">-</strong></div>
+          <div class="diag-row" data-companion-only="1"><span>yt-dlp</span><strong id="diagYtDlp">-</strong></div>
+          <div class="diag-row" data-companion-only="1"><span>FFmpeg nativo</span><strong id="diagFfmpeg">-</strong></div>
+          <div class="diag-row" data-companion-only="1"><span>Node.js</span><strong id="diagNode">-</strong></div>
+        </div>
+        <div class="settings-actions">
+          <button id="updateYtDlpBtn" class="btn btn-secondary btn-sm" type="button" data-companion-only="1">🔄 Aggiorna / Installa yt-dlp</button>
+          <button id="settingsOpenFolderBtn" class="btn btn-ghost btn-sm" type="button">📂 Apri cartella Download</button>
+        </div>
+        <div id="ytDlpFeedback" class="field-feedback"></div>
+      </div>
+
+      <div class="card settings-card">
+        <div class="section-header" style="margin-bottom:6px;">
+          <span class="section-title">Log Diagnostici (ultimi download)</span>
+          <div style="display:flex;gap:4px;">
+            <button id="copyLogsBtn" class="btn btn-secondary btn-xs" type="button">📋 Copia</button>
+            <button id="clearLogsBtn" class="btn btn-ghost btn-xs" type="button">🗑</button>
+          </div>
+        </div>
+        <pre id="diagLogsBox" class="diag-logs-box">Nessun log registrato ancora.</pre>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
